@@ -165,6 +165,15 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const predictionControllerRef = useRef(null);
+  const predictionRequestIdRef = useRef(0);
+
+  const cancelPendingPrediction = () => {
+    predictionRequestIdRef.current += 1;
+    if (predictionControllerRef.current) {
+      predictionControllerRef.current.abort();
+      predictionControllerRef.current = null;
+    }
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -175,18 +184,25 @@ function App() {
           signal: controller.signal,
           timeout: REQUEST_TIMEOUT_MS,
         });
+        if (controller.signal.aborted) {
+          return;
+        }
         if (!isValidMetricsResponse(response.data)) {
           throw new Error("Unexpected metrics response shape");
         }
         setMetrics(response.data);
         setMetricsError(null);
-      } catch (e) {
-        if (axios.isCancel(e) || e?.code === "ERR_CANCELED") {
+      } catch (err) {
+        if (
+          controller.signal.aborted ||
+          axios.isCancel(err) ||
+          err?.code === "ERR_CANCELED"
+        ) {
           return;
         }
-        console.error("Error fetching metrics:", e);
+        console.error("Error fetching metrics:", err);
         setMetricsError(
-          extractErrorMessage(e, "Failed to load model metrics. Ensure the backend is running.")
+          extractErrorMessage(err, "Failed to load model metrics. Ensure the backend is running.")
         );
       }
     };
@@ -195,15 +211,21 @@ function App() {
 
     return () => {
       controller.abort();
+      predictionRequestIdRef.current += 1;
       if (predictionControllerRef.current) {
         predictionControllerRef.current.abort();
+        predictionControllerRef.current = null;
       }
     };
   }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
+    cancelPendingPrediction();
     setFormData((prev) => ({ ...prev, [name]: value }));
+    setPrediction(null);
+    setError(null);
+    setLoading(false);
   };
 
   const handleSubmit = async (e) => {
@@ -214,11 +236,13 @@ function App() {
       const rawValue = formData[field.name];
       const numericValue = Number(rawValue);
       if (
-        rawValue === "" ||
+        String(rawValue).trim() === "" ||
         !Number.isFinite(numericValue) ||
         numericValue < field.min ||
         numericValue > field.max
       ) {
+        cancelPendingPrediction();
+        setLoading(false);
         setPrediction(null);
         setError(
           `Please enter a valid number for ${field.label} between ${field.min} and ${field.max}.`
@@ -233,30 +257,43 @@ function App() {
     }
     const controller = new AbortController();
     predictionControllerRef.current = controller;
+    const requestId = ++predictionRequestIdRef.current;
 
     setLoading(true);
     setError(null);
     setPrediction(null);
+
+    const isActiveRequest = () =>
+      predictionRequestIdRef.current === requestId &&
+      !controller.signal.aborted &&
+      predictionControllerRef.current === controller;
 
     try {
       const response = await axios.post(`${API}/predict`, payload, {
         signal: controller.signal,
         timeout: REQUEST_TIMEOUT_MS,
       });
+      if (!isActiveRequest()) {
+        return;
+      }
       if (!isValidPredictionResponse(response.data)) {
         throw new Error("Unexpected prediction response shape");
       }
       setPrediction(response.data);
-    } catch (e) {
-      if (axios.isCancel(e) || e?.code === "ERR_CANCELED") {
+    } catch (err) {
+      if (
+        !isActiveRequest() ||
+        axios.isCancel(err) ||
+        err?.code === "ERR_CANCELED"
+      ) {
         return;
       }
-      console.error("Prediction error:", e);
+      console.error("Prediction error:", err);
       setError(
-        extractErrorMessage(e, "Failed to make prediction. Please check your inputs.")
+        extractErrorMessage(err, "Failed to make prediction. Please check your inputs.")
       );
     } finally {
-      if (predictionControllerRef.current === controller) {
+      if (isActiveRequest()) {
         predictionControllerRef.current = null;
         setLoading(false);
       }
@@ -264,10 +301,7 @@ function App() {
   };
 
   const handleReset = () => {
-    if (predictionControllerRef.current) {
-      predictionControllerRef.current.abort();
-      predictionControllerRef.current = null;
-    }
+    cancelPendingPrediction();
     setFormData(INITIAL_FORM_DATA);
     setPrediction(null);
     setError(null);

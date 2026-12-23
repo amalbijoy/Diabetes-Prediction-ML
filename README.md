@@ -83,7 +83,7 @@ The API checks the range of each input and rejects booleans and non-finite value
 
 ## Frontend
 
-The frontend is a React application built with the repository's CRA/CRACO toolchain. It displays model metrics, collects feature values, and calls the FastAPI backend.
+The frontend is a React application built with the repository's CRA/CRACO toolchain. It displays model metrics, collects feature values, and calls the FastAPI backend. Editing any input cancels in-flight prediction requests and clears prior results so displayed predictions always match the current form values.
 
 ## Run locally
 
@@ -117,6 +117,8 @@ The backend's CORS configuration defaults to `http://localhost:3000` (with crede
 
 ## Validation and testing
 
+### Backend tests
+
 Offline backend tests in `backend/test_validation.py` cover input bounds, non-finite and boolean rejection, mocked dataset training/metrics/prediction endpoints, atomic model reload behavior, error handling, and CORS headers without requiring network access. GitHub Actions runs these checks on every push and pull request.
 
 Run the same tests from the repository root after installing the backend dependencies.
@@ -127,6 +129,15 @@ python -m pytest -q test_validation.py
 ```
 
 The tests use a small simulated dataset. They check the API and training code without reproducing the evaluation scores above.
+
+### Frontend tests
+
+Frontend regression tests in `frontend/src/App.test.js` (using the `@/` Jest path mapping in `frontend/craco.config.js`) mock `axios` to verify that editing inputs, resetting the form, starting a newer request, or unmounting aborts in-flight predictions, ignores late responses/errors, and clears stale displayed results.
+
+```bash
+cd frontend
+yarn test --watchAll=false
+```
 
 ## Project structure
 
