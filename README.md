@@ -109,11 +109,11 @@ By default:
 - Backend: `http://localhost:8001`
 - API docs: `http://localhost:8001/docs`
 
-The backend's CORS configuration defaults to `http://localhost:3000` and can be overridden with `CORS_ORIGINS`.
+The backend's CORS configuration defaults to `http://localhost:3000` (with credentials disabled) and can be overridden with `CORS_ORIGINS`. The frontend's `REACT_APP_BACKEND_URL` defaults to `http://localhost:8001`.
 
 ## Validation and testing
 
-A lightweight backend test validates accepted input and rejects an out-of-range age. GitHub Actions also runs the repository's automated checks.
+Offline backend tests in `backend/test_validation.py` cover input bounds, non-finite and boolean rejection, mocked dataset training/metrics/prediction endpoints, atomic model reload behavior, error handling, and CORS headers without requiring network access. GitHub Actions runs these checks on every push and pull request.
 
 This is not a substitute for a full ML evaluation pipeline, clinical validation, or production monitoring.
 
