@@ -258,7 +258,7 @@ rf_model.fit(X_train_scaled, y_train)
 ### Recommendation
 **Winner**: Random Forest
 
-Random Forest is the recommended model for production use due to:
+Random Forest performed best on this single holdout split (for educational comparison) due to:
 1. 4.5% higher accuracy
 2. Better balance between precision and recall
 3. Superior F1-score indicating better overall performance
@@ -478,7 +478,7 @@ pip install -r requirements.txt
 #### Step 3: Configure Backend Environment
 Create `.env` file in backend directory:
 ```
-CORS_ORIGINS=*
+CORS_ORIGINS=http://localhost:3000
 ```
 
 #### Step 4: Start Backend Server
@@ -544,7 +544,7 @@ Frontend will open automatically at: http://localhost:3000
 - Verify REACT_APP_BACKEND_URL is set correctly
 
 **CORS Issues**:
-- Ensure CORS_ORIGINS=* in backend .env
+- Set `CORS_ORIGINS` in `backend/.env` to match your frontend origin (for example `http://localhost:3000`)
 - Restart backend server after environment changes
 
 ### API Testing with cURL
