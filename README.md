@@ -43,7 +43,7 @@ Used as the tree-based comparison model with 100 estimators and a fixed random s
 
 ## Reported evaluation
 
-The README reports the current holdout results from a single **stratified 80/20 split** with `random_state=42`:
+Both models use the same **stratified 80/20 split** with `random_state=42`. The table shows previously reported results from one run. For the models trained on your machine, open [the metrics endpoint](http://localhost:8001/api/models/metrics) after startup.
 
 | Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
 |---|---:|---:|---:|---:|---:|
@@ -79,7 +79,7 @@ Example request:
 }
 ```
 
-The API enforces numeric bounds before inference and returns predictions plus class probabilities for both models.
+The API checks the range of each input and rejects booleans and non-finite values. It returns a class prediction and probabilities from each model. Use sample values for this educational demo and keep personal health data out of requests.
 
 ## Frontend
 
@@ -89,13 +89,17 @@ The frontend is a React application built with the repository's CRA/CRACO toolch
 
 ### Backend
 
+Start from the repository root with Python 3.11, the version used in CI. The first request can be served once both models have finished training.
+
 ```bash
 cd backend
 python -m pip install -r requirements.txt
-uvicorn server:app --host 0.0.0.0 --port 8001 --reload
+python -m uvicorn server:app --host 127.0.0.1 --port 8001 --reload
 ```
 
 ### Frontend
+
+Open a second terminal at the repository root. The [frontend](frontend/package.json) uses Yarn Classic 1.22.22 and CRACO.
 
 ```bash
 cd frontend
@@ -115,7 +119,14 @@ The backend's CORS configuration defaults to `http://localhost:3000` (with crede
 
 Offline backend tests in `backend/test_validation.py` cover input bounds, non-finite and boolean rejection, mocked dataset training/metrics/prediction endpoints, atomic model reload behavior, error handling, and CORS headers without requiring network access. GitHub Actions runs these checks on every push and pull request.
 
-This is not a substitute for a full ML evaluation pipeline, clinical validation, or production monitoring.
+Run the same tests from the repository root after installing the backend dependencies.
+
+```bash
+cd backend
+python -m pytest -q test_validation.py
+```
+
+The tests use a small simulated dataset. They check the API and training code without reproducing the evaluation scores above.
 
 ## Project structure
 
