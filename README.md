@@ -99,12 +99,12 @@ python -m uvicorn server:app --host 127.0.0.1 --port 8001 --reload
 
 ### Frontend
 
-Open a second terminal at the repository root. The [frontend](frontend/package.json) uses Yarn Classic 1.22.22 and CRACO.
+Open a second terminal at the repository root with Node.js 20, the version used in CI. The [frontend](frontend/package.json) uses npm (`package-lock.json`) and CRACO.
 
 ```bash
 cd frontend
-yarn install
-yarn start
+npm ci
+npm start
 ```
 
 By default:
@@ -132,11 +132,12 @@ The tests use a small simulated dataset. They check the API and training code wi
 
 ### Frontend tests
 
-Frontend regression tests in `frontend/src/App.test.js` (using the `@/` Jest path mapping in `frontend/craco.config.js`) mock `axios` to verify that editing inputs, resetting the form, starting a newer request, or unmounting aborts in-flight predictions, ignores late responses/errors, and clears stale displayed results.
+Frontend regression tests in `frontend/src/App.test.js` (using the `@/` Jest path mapping in `frontend/craco.config.js`) mock `axios` to verify that editing inputs, resetting the form, starting a newer request, or unmounting aborts in-flight predictions, ignores late responses/errors, and clears stale displayed results. GitHub Actions runs `npm ci`, the frontend test suite, and a production build on every push and pull request.
 
 ```bash
 cd frontend
-yarn test --watchAll=false
+CI=true npm test -- --watchAll=false
+npm run build
 ```
 
 ## Project structure
